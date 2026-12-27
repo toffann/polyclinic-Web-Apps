@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute; // dipakai accessor tanggal_jadwal
 use Illuminate\Database\Eloquent\Model;
 
 class DaftarPoli extends Model
@@ -28,5 +29,31 @@ class DaftarPoli extends Model
     public function periksas()
     {
         return $this->hasMany(Periksa::class, 'id_daftar_poli');
+    }
+
+    // 1 pendaftaran cuma diperiksa 1x -> dipakai buat status & detail di riwayat pasien
+    public function periksa()
+    {
+        return $this->hasOne(Periksa::class, 'id_daftar_poli');
+    }
+
+    // tanggal jadwal = hari jadwal terdekat sejak tanggal daftar (tabel jadwal cuma simpan nama hari)
+    protected function tanggalJadwal(): Attribute
+    {
+        return Attribute::get(function () {
+            $hariKe = ['Minggu' => 0, 'Senin' => 1, 'Selasa' => 2, 'Rabu' => 3, 'Kamis' => 4, 'Jumat' => 5, 'Sabtu' => 6];
+            $hari = $this->jadwalPeriksa?->hari;
+
+            if (! $hari || ! $this->created_at) {
+                return null; // jaga-jaga kalau jadwal tidak ditemukan
+            }
+
+            $tanggalDaftar = $this->created_at->copy()->startOfDay();
+
+            // kalau hari daftar = hari jadwal pakai hari itu, kalau bukan cari hari jadwal berikutnya
+            return $tanggalDaftar->dayOfWeek === $hariKe[$hari]
+                ? $tanggalDaftar
+                : $tanggalDaftar->next($hariKe[$hari]);
+        });
     }
 }
