@@ -28,6 +28,7 @@
                             <th class="px-6 py-4">Nama Obat</th>
                             <th class="px-6 py-4">Kemasan</th>
                             <th class="px-6 py-4">Harga</th>
+                            <th class="px-6 py-4">Stok</th> {{-- kolom baru: stok --}}
                             <th class="px-6 py-4 text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -50,6 +51,15 @@
 
                             <td class="px-6 py-4 font-semibold text-slate-800">
                                 Rp {{ number_format($obat->harga, 0, ',', '.') }}
+                            </td>
+
+                            {{-- tampilkan stok, kalau 0 tulis "Habis" --}}
+                            <td class="px-6 py-4 font-semibold">
+                                @if ($obat->stok <= 0)
+                                <span class="text-red-600">Habis</span>
+                                @else
+                                {{ $obat->stok }}
+                                @endif
                             </td>
 
                             <td class="px-6 py-4 text-right">
@@ -85,7 +95,8 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="4" class="text-center py-12 text-slate-400">
+                            {{-- colspan 4 -> 5 karena kolom tabel bertambah (stok) --}}
+                            <td colspan="5" class="text-center py-12 text-slate-400">
                                 <i class="fas fa-inbox text-3xl mb-3 block"></i>
                                 Belum ada data obat
                             </td>

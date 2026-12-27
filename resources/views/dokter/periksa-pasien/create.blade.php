@@ -28,13 +28,19 @@
                     <select id="select-obat" class="select select-bordered w-full rounded-lg border-2 px-4">
                         <option value="">-- Pilih Obat --</option>
                         @foreach ($obats as $obat)
+                            {{-- tampilkan sisa stok, obat yang stoknya habis tidak bisa dipilih --}}
                             <option value="{{ $obat->id }}"
                                 data-nama="{{ $obat->nama_obat }}"
-                                data-harga="{{ $obat->harga }}">
-                                {{ $obat->nama_obat }} - Rp{{ number_format($obat->harga) }}
+                                data-harga="{{ $obat->harga }}"
+                                @disabled($obat->stok <= 0)>
+                                {{ $obat->nama_obat }} - Rp{{ number_format($obat->harga) }} (stok: {{ $obat->stok }})
                             </option>
                         @endforeach
                     </select>
+                    {{-- pesan error dari server, misal "Stok obat habis: ..." --}}
+                    @error('obat')
+                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 {{-- Obat Terpilih --}}

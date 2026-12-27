@@ -12,6 +12,7 @@ class Obat extends Model
         'nama_obat',
         'kemasan',
         'harga',
+        'stok', // kolom baru, wajib masuk fillable biar bisa disimpan lewat create/update
     ];
 
     public function detailPeriksas()
