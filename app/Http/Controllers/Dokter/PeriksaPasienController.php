@@ -9,6 +9,8 @@ use App\Models\Obat;
 use App\Models\Periksa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB; // untuk transaction
+use Illuminate\Validation\ValidationException; // untuk menolak kalau stok habis
 
 class PeriksaPasienController extends Controller
 {
@@ -37,26 +39,34 @@ class PeriksaPasienController extends Controller
         $request->validate([
             'obat_json' => 'required',
             'catatan' => 'nullable|string',
-            'biaya_periksa' => 'required|integer',
-        ]);
+        ]); // biaya_periksa tidak divalidasi lagi karena sekarang dihitung di server
 
-        $obatIds = json_decode($request->obat_json, true);
+        $obatIds = json_decode($request->obat_json, true) ?: [];
 
-        $periksa = Periksa::create([
-            'id_daftar_poli' => $request->id_daftar_poli,
-            'tgl_periksa' => now(),
-            'catatan' => $request->catatan,
-            'biaya_periksa' => $request->biaya_periksa + 150000,
-        ]);
+        DB::transaction(function () use ($request, $obatIds) { // semua langkah berhasil atau batal semua (rollback)
+            $obats = Obat::whereIn('id', $obatIds)->lockForUpdate()->get(); // kunci baris obat biar stok tidak dipakai bersamaan
 
-        if (is_array($obatIds)) {
-            foreach ($obatIds as $idObat) {
+            $habis = $obats->where('stok', '<=', 0);
+            if ($habis->isNotEmpty()) { // ada obat yang stoknya habis -> batalkan & kirim pesan error ke form
+                throw ValidationException::withMessages(['obat' => 'Stok obat habis: '.$habis->pluck('nama_obat')->join(', ')]);
+            }
+
+            $periksa = Periksa::create([
+                'id_daftar_poli' => $request->id_daftar_poli,
+                'tgl_periksa' => now(),
+                'catatan' => $request->catatan,
+                'biaya_periksa' => 150000 + $obats->sum('harga'), // jasa dokter + harga obat dari database, bukan dari form
+            ]);
+
+            foreach ($obats as $obat) {
                 DetailPeriksa::create([
                     'id_periksa' => $periksa->id,
-                    'id_obat' => $idObat,
+                    'id_obat' => $obat->id,
                 ]);
+
+                $obat->decrement('stok'); // stok berkurang 1 untuk tiap obat yang diresepkan
             }
-        }
+        });
 
         return redirect()
             ->route('periksa-pasien.index')
