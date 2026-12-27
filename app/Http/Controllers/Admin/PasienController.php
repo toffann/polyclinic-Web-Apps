@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use App\Exports\PasienExport; // class pengatur isi file Excel pasien
+use Barryvdh\DomPDF\Facade\Pdf; // library DomPDF untuk buat PDF
+use Maatwebsite\Excel\Facades\Excel; // library Laravel Excel
 
 class PasienController extends Controller
 {
@@ -87,5 +90,21 @@ class PasienController extends Controller
             ->route('pasien.index')
             ->with('message', 'Data Pasien berhasil dihapus')
             ->with('type', 'success');
+    }
+
+    // export data pasien ke Excel, isi kolomnya diatur di App\Exports\PasienExport
+    public function exportExcel()
+    {
+        return Excel::download(new PasienExport, 'data-pasien-'.now()->format('Y-m-d').'.xlsx');
+    }
+
+    // export data pasien ke PDF: view exports/pasien-pdf dirender jadi PDF oleh DomPDF
+    public function exportPdf()
+    {
+        $pasiens = User::where('role', 'pasien')->orderBy('nama')->get();
+
+        return Pdf::loadView('exports.pasien-pdf', compact('pasiens'))
+            ->setPaper('a4', 'landscape')
+            ->download('data-pasien-'.now()->format('Y-m-d').'.pdf');
     }
 }

@@ -6,6 +6,9 @@
             Data Pasien
         </h2>
 
+        {{-- tombol Excel & PDF (komponen x-export-buttons) di samping tombol Tambah --}}
+        <div class="flex flex-wrap gap-2">
+        <x-export-buttons :excel="route('pasien.export.excel')" :pdf="route('pasien.export.pdf')" />
         <a href="{{ route('pasien.create') }}" class="inline-flex items-center gap-2 px-5 py-2.5
                   bg-primary hover:bg-primary/90
                   text-white text-sm font-semibold
@@ -13,6 +16,7 @@
             <i class="fas fa-plus text-xs"></i>
             Tambah Pasien
         </a>
+        </div>
     </div>
 
     {{-- Card --}}

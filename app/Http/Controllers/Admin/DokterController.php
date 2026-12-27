@@ -7,6 +7,9 @@ use App\Models\Poli;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use App\Exports\DokterExport; // class pengatur isi file Excel dokter
+use Barryvdh\DomPDF\Facade\Pdf; // library DomPDF untuk buat PDF
+use Maatwebsite\Excel\Facades\Excel; // library Laravel Excel
 
 class DokterController extends Controller
 {
@@ -95,5 +98,21 @@ class DokterController extends Controller
         return redirect()->route('dokter.index')
             ->with('message', 'Data Dokter Berhasil dihapus')
             ->with('type', 'success');
+    }
+
+    // export data dokter ke Excel, isi kolomnya diatur di App\Exports\DokterExport
+    public function exportExcel()
+    {
+        return Excel::download(new DokterExport, 'data-dokter-'.now()->format('Y-m-d').'.xlsx');
+    }
+
+    // export data dokter ke PDF: view exports/dokter-pdf dirender jadi PDF oleh DomPDF
+    public function exportPdf()
+    {
+        $dokters = User::where('role', 'dokter')->with('poli')->orderBy('nama')->get();
+
+        return Pdf::loadView('exports.dokter-pdf', compact('dokters'))
+            ->setPaper('a4', 'landscape')
+            ->download('data-dokter-'.now()->format('Y-m-d').'.pdf');
     }
 }
