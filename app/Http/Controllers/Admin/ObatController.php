@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Obat;
 use Illuminate\Http\Request;
+use App\Exports\ObatExport; // class pengatur isi file Excel obat
+use Barryvdh\DomPDF\Facade\Pdf; // library DomPDF untuk buat PDF
+use Maatwebsite\Excel\Facades\Excel; // library Laravel Excel
 
 class ObatController extends Controller
 {
@@ -80,5 +83,21 @@ public function update(Request $request, string $id)
             ->route('obat.index')
             ->with('message', 'Data Obat berhasil di Hapus')
             ->with('type', 'success');
+    }
+
+    // export data obat ke Excel, isi kolomnya diatur di App\Exports\ObatExport
+    public function exportExcel()
+    {
+        return Excel::download(new ObatExport, 'data-obat-'.now()->format('Y-m-d').'.xlsx');
+    }
+
+    // export data obat ke PDF: view exports/obat-pdf dirender jadi PDF oleh DomPDF
+    public function exportPdf()
+    {
+        $obats = Obat::orderBy('nama_obat')->get();
+
+        return Pdf::loadView('exports.obat-pdf', compact('obats'))
+            ->setPaper('a4', 'portrait')
+            ->download('data-obat-'.now()->format('Y-m-d').'.pdf');
     }
 }
